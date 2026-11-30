@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${PGUSER:?set PGUSER}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?set PGPASSWORD}
+      POSTGRES_DB: clawhunt_1983_test
+    ports:
+      - "${PGPORT:?set PGPORT}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d clawhunt_1983_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
