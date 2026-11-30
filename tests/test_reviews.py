@@ -142,3 +142,61 @@ def test_comment_length_300_and_tag_limit_5_are_accepted(client, db_session):
 def test_missing_identity_and_malformed_uuid_are_rejected(client):
     assert client.get(PATH.format(uuid.uuid4())).status_code == 422
     assert client.post("/api/mini/academy/enrollments/not-a-uuid/review", json=PAYLOAD, headers=HEADERS).status_code == 422
+
+
+def test_concurrent_posts_create_one_review_and_one_event():
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from fastapi.testclient import TestClient
+    from sqlalchemy import delete
+
+    from app import db as app_db
+    from app.main import app
+    from tests.conftest import SessionMaker
+
+    row = Enrollment(id=uuid.uuid4(), user_id=HEADERS["X-User-Id"], learning_status="completed",
+                     end_at=datetime.now(timezone.utc) - timedelta(days=1),
+                     org_id=HEADERS["X-Org-Id"], site_id=HEADERS["X-Site-Id"], created_by="fixture")
+    with SessionMaker.begin() as setup:
+        setup.add(row)
+        setup.flush()
+    enrollment_id = row.id
+
+    def request_session():
+        session = SessionMaker()
+        try:
+            yield session
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    app.dependency_overrides[app_db.get_db] = request_session
+    barrier = Barrier(2)
+    try:
+        with TestClient(app) as concurrent_client:
+            def submit():
+                barrier.wait(timeout=10)
+                return concurrent_client.post(PATH.format(enrollment_id), json=PAYLOAD, headers=HEADERS)
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                responses = [future.result(timeout=20) for future in [pool.submit(submit), pool.submit(submit)]]
+        assert sorted(response.status_code for response in responses) == [201, 409]
+        with SessionMaker() as verify:
+            assert verify.scalar(select(func.count()).select_from(AcademyReview).where(
+                AcademyReview.enrollment_id == enrollment_id)) == 1
+            assert verify.scalar(select(func.count()).select_from(ReviewOutbox).where(
+                ReviewOutbox.aggregate_id == select(AcademyReview.id).where(
+                    AcademyReview.enrollment_id == enrollment_id).scalar_subquery())) == 1
+    finally:
+        app.dependency_overrides.pop(app_db.get_db, None)
+        with SessionMaker.begin() as cleanup:
+            review_ids = cleanup.scalars(select(AcademyReview.id).where(
+                AcademyReview.enrollment_id == enrollment_id)).all()
+            if review_ids:
+                cleanup.execute(delete(ReviewOutbox).where(ReviewOutbox.aggregate_id.in_(review_ids)))
+                cleanup.execute(delete(AcademyReview).where(AcademyReview.id.in_(review_ids)))
+            cleanup.execute(delete(Enrollment).where(Enrollment.id == enrollment_id))

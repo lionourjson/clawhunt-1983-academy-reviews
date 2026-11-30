@@ -57,7 +57,7 @@ $env:APP_DATABASE_TEST_URL = 'postgresql+psycopg://{0}:{1}@{2}:{3}/clawhunt_1983
 
 ## 边界与隔离
 
-覆盖空请求、评分上下界及越界、布尔值冒充数字、可选评分越界、comment 300/301 字、标签 5/6 个、重复和未知标签、匿名字段类型、额外字段、缺失身份、非法 UUID、跨组织及他人身份、非 completed 状态、时间窗 14 天边界与第 15 天、重复提交、重复修改、超时修改。PostgreSQL 唯一约束保护并发重复提交，报名行 `FOR UPDATE` 串行化同一报名写操作。评价与 outbox 记录处于同一事务，数据库失败时一起回滚。无文件上传或缓存，不适用对应限制。未实现 UI、学院其他接口、外部敏感词服务、真实事件消费者或私有云部署。
+覆盖空请求、评分上下界及越界、布尔值冒充数字、可选评分越界、comment 300/301 字、标签 5/6 个、重复和未知标签、匿名字段类型、额外字段、缺失身份、非法 UUID、跨组织及他人身份、非 completed 状态、时间窗 14 天边界与第 15 天、顺序和两个并发请求的重复提交、重复修改、超时修改。PostgreSQL 唯一约束保护并发重复提交，报名行 `FOR UPDATE` 串行化同一报名写操作。评价与 outbox 记录处于同一事务，数据库失败时一起回滚。无文件上传或缓存，不适用对应限制。未实现 UI、学院其他接口、外部敏感词服务、真实事件消费者或私有云部署。
 
 所有模型带 UUID、org_id、site_id、created_at、created_by、updated_at 和 deleted_at。配置、数据库地址、用户与密码均从环境变量读取。fixture 使用虚构报名、用户和组织数据。
 
@@ -68,9 +68,9 @@ $env:APP_DATABASE_TEST_URL = 'postgresql+psycopg://{0}:{1}@{2}:{3}/clawhunt_1983
 本次真实 pytest 输出末尾：
 
 ```text
-tests/test_reviews.py::test_missing_identity_and_malformed_uuid_are_rejected PASSED [100%]
+tests/test_reviews.py::test_concurrent_posts_create_one_review_and_one_event PASSED [100%]
 
-======================== 23 passed, 1 warning in 0.28s ========================
+======================== 24 passed, 1 warning in 0.41s ========================
 ```
 
 唯一 warning 来自 Starlette 测试客户端调用 anyio 的弃用接口；没有测试失败。依赖版本固定于 `requirements.txt`。
