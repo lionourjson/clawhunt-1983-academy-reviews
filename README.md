@@ -63,7 +63,7 @@ $env:APP_DATABASE_TEST_URL = 'postgresql+psycopg://{0}:{1}@{2}:{3}/clawhunt_1983
 
 ## 实际测试记录
 
-实测环境：Windows x64、Python 3.11.18、PostgreSQL 16.10；FastAPI 0.118.0、SQLAlchemy 2.0.44、Alembic 1.16.5、psycopg 3.2.10、Pydantic 2.12.3、pytest 8.4.2。最终全量验证执行 `.venv311/Scripts/python.exe -m pytest -v --disable-warnings`；日常完整复跑可用 `.venv/Scripts/python.exe -m pytest -v`（Linux/macOS 为 `.venv/bin/python -m pytest -v`）。
+实测环境：Windows x64、Python 3.11.18、PostgreSQL 16.10；FastAPI 0.118.0、SQLAlchemy 2.0.44、Alembic 1.16.5、psycopg 3.2.10、Pydantic 2.12.3、pytest 8.4.2。最终全量验证执行 `.venv/Scripts/python.exe -m pytest -v --disable-warnings`；日常完整复跑可用 `.venv/Scripts/python.exe -m pytest -v`（Linux/macOS 为 `.venv/bin/python -m pytest -v`）。
 
 本次真实 pytest 输出末尾：
 
