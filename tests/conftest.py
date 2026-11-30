@@ -11,13 +11,17 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
-from app import db as app_db
-from app.models import AcademyReview, Enrollment, ReviewOutbox  # noqa: F401
-
 ADMIN_URL = os.getenv("APP_DATABASE_ADMIN_URL")
 TEST_URL = os.getenv("APP_DATABASE_TEST_URL")
 if not ADMIN_URL or not TEST_URL:
     raise RuntimeError("APP_DATABASE_ADMIN_URL and APP_DATABASE_TEST_URL must be set")
+
+# Importing app.db creates the engine immediately, so point it at the isolated
+# test database before importing any application modules.
+os.environ["APP_DATABASE_URL"] = TEST_URL
+
+from app import db as app_db
+from app.models import AcademyReview, Enrollment, ReviewOutbox  # noqa: F401
 
 test_url = make_url(TEST_URL)
 admin_engine = create_engine(ADMIN_URL, isolation_level="AUTOCOMMIT")
@@ -30,14 +34,8 @@ with admin_engine.connect() as connection:
 admin_engine.dispose()
 
 # Run the actual schema migration against PostgreSQL; there is no SQLite fallback.
-previous_url = os.getenv("APP_DATABASE_URL")
-os.environ["APP_DATABASE_URL"] = TEST_URL
 alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
 command.upgrade(alembic_config, "head")
-if previous_url is None:
-    os.environ.pop("APP_DATABASE_URL", None)
-else:
-    os.environ["APP_DATABASE_URL"] = previous_url
 
 engine = create_engine(TEST_URL, pool_pre_ping=True)
 SessionMaker = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
