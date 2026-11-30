@@ -1,6 +1,6 @@
 # #1983 验收矩阵
 
-本页将简报中的验收标准对应到接口测试。测试通过记录：Python 3.11.18、PostgreSQL 16.10、锁定依赖；`23 passed, 1 warning`。
+本页将简报中的验收标准对应到接口测试。测试通过记录：Python 3.11.18、PostgreSQL 16.10、锁定依赖；`24 passed, 1 warning`。
 
 | 验收标准（逐字） | 测试及断言 |
 | --- | --- |
@@ -13,7 +13,7 @@
 
 - `test_review_window_includes_exact_14_day_boundary` 检查第 14 天边界仍可提交。
 - `test_other_member_is_forbidden` 与 `test_cross_org_enrollment_is_not_disclosed` 检查调用者和组织隔离。
-- `test_repeat_post_conflicts_and_does_not_duplicate_event` 检查重复 POST 与单一事件记录。
+- `test_repeat_post_conflicts_and_does_not_duplicate_event` 检查顺序重复 POST；`test_concurrent_posts_create_one_review_and_one_event` 并发提交两次并断言仅产生一份评价和一条事件。
 - `test_put_is_allowed_once_and_get_returns_review` 检查 PUT 单次限制、GET 响应和更新事件。
 - 参数化请求测试检查评分、布尔类型、评论长度、标签数量与成员、未知字段和类型异常。
 - 本项目是接口，不含可视页面；验收证据以真实 PostgreSQL 测试断言与 pytest 输出提供。
