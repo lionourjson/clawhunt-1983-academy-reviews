@@ -11,10 +11,22 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
-ADMIN_URL = os.getenv("APP_DATABASE_ADMIN_URL")
-TEST_URL = os.getenv("APP_DATABASE_TEST_URL")
-if not ADMIN_URL or not TEST_URL:
-    raise RuntimeError("APP_DATABASE_ADMIN_URL and APP_DATABASE_TEST_URL must be set")
+def _database_url(database: str) -> str:
+    """Build a PostgreSQL DSN from standard PG* settings for local test runs."""
+    from sqlalchemy.engine import URL
+
+    return URL.create(
+        "postgresql+psycopg",
+        username=os.getenv("PGUSER", "postgres"),
+        password=os.getenv("PGPASSWORD") or None,
+        host=os.getenv("PGHOST", "127.0.0.1"),
+        port=int(os.getenv("PGPORT", "5432")),
+        database=database,
+    ).render_as_string(hide_password=False)
+
+
+ADMIN_URL = os.getenv("APP_DATABASE_ADMIN_URL") or _database_url("postgres")
+TEST_URL = os.getenv("APP_DATABASE_TEST_URL") or _database_url("clawhunt_1983_test")
 
 # Importing app.db creates the engine immediately, so point it at the isolated
 # test database before importing any application modules.

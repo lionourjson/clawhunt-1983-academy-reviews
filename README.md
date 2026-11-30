@@ -4,7 +4,7 @@
 
 ## 复跑
 
-需安装 Python 3.11+、Docker Compose 和 Git。设置 PostgreSQL 登录配置环境变量 `PGUSER`、`PGPASSWORD`、`PGHOST`、`PGPORT`；密码不写入仓库或测试 fixture。
+需安装 Python 3.11+、Docker Compose 和 Git。测试默认连接本机 PostgreSQL（`PGHOST`=`127.0.0.1`、`PGPORT`=`5432`、`PGUSER`=`postgres`，无密码）；存在自定义登录配置时通过 `PGUSER`、`PGPASSWORD`、`PGHOST`、`PGPORT` 环境变量覆盖。密码不写入仓库或测试 fixture。也可分别用 `APP_DATABASE_ADMIN_URL`、`APP_DATABASE_TEST_URL` 指定管理库和隔离测试库连接串。
 
 ```bash
 git clone https://github.com/lionourjson/clawhunt-1983-academy-reviews.git
